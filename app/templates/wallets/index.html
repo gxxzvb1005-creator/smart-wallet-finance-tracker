@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Wallets — PocketVault{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Personal Wallets</h1>
+        <p class="page-sub">Track Cash, Bank, and Card funding sources with live calculated balances.</p>
+    </div>
+</div>
+
+<div class="split-aside">
+    <section class="panel panel-tinted">
+        <div class="panel-head">
+            <h2 class="panel-title"><i data-lucide="plus-circle"></i> Add Wallet</h2>
+        </div>
+        <form method="post" action="{{ url_for('wallets.create') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="walletName">Wallet Name</label>
+                <input id="walletName" name="wallet_name" type="text" required minlength="2" maxlength="50" placeholder="e.g. Main Cash, CIB Debit">
+            </div>
+            <div class="field">
+                <label for="walletType">Wallet Type</label>
+                <select id="walletType" name="wallet_type" required>
+                    <option value="Cash">Cash</option>
+                    <option value="Bank">Bank</option>
+                    <option value="Card">Card</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="openingBalance">Opening Balance ({{ currency_code }})</label>
+                <input id="openingBalance" name="opening_balance" type="number" step="0.01" min="0" value="0.00" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <i data-lucide="plus"></i>
+                <span>Create Wallet</span>
+            </button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><i data-lucide="credit-card"></i> Your Wallets ({{ wallets | length }})</h2>
+        </div>
+
+        {% if wallets %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th class="text-right">Opening</th>
+                        <th class="text-right">Current Balance</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in wallets %}
+                    <tr>
+                        <td>
+                            <strong>{{ w.wallet_name }}</strong>
+                            {% if w.is_in_use %}
+                            <span class="badge badge-rose" style="margin-left: 0.35rem;">In Use</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ w.wallet_type }}</td>
+                        <td class="text-right tabular-nums">{{ w.opening_balance | money }} {{ currency_code }}</td>
+                        <td class="text-right tabular-nums" style="font-weight: 700;">{{ w.current_balance | money }} {{ currency_code }}</td>
+                        <td class="cell-actions">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline"
+                                    data-edit-wallet
+                                    data-name="{{ w.wallet_name }}"
+                                    data-type="{{ w.wallet_type }}"
+                                    data-opening="{{ '%.2f' | format(w.opening_balance) }}"
+                                    data-action="{{ url_for('wallets.edit', wallet_id=w.wallet_id) }}">
+                                <i data-lucide="pencil"></i><span>Edit</span>
+                            </button>
+                            <form method="post"
+                                  action="{{ url_for('wallets.delete', wallet_id=w.wallet_id) }}"
+                                  data-confirm="Delete wallet '{{ w.wallet_name }}'?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-danger" {% if w.is_in_use %}disabled title="Referenced by ledger entries"{% endif %}>
+                                    <i data-lucide="trash-2"></i><span>Delete</span>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-box">
+            <i data-lucide="credit-card"></i>
+            <p>No wallets added yet.</p>
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<div id="editWalletModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editWalletTitle">
+    <div class="modal-dialog">
+        <h2 id="editWalletTitle" style="margin: 0 0 0.8rem; font-size: 1.05rem;">Edit Wallet</h2>
+        <form id="editWalletForm" method="post" action="#">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="editWalletName">Wallet Name</label>
+                <input id="editWalletName" name="wallet_name" type="text" required minlength="2" maxlength="50">
+            </div>
+            <div class="field">
+                <label for="editWalletType">Wallet Type</label>
+                <select id="editWalletType" name="wallet_type" required>
+                    <option value="Cash">Cash</option>
+                    <option value="Bank">Bank</option>
+                    <option value="Card">Card</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="editWalletOpening">Opening Balance ({{ currency_code }})</label>
+                <input id="editWalletOpening" name="opening_balance" type="number" step="0.01" min="0" required>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="editWalletCancel" class="btn btn-outline">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

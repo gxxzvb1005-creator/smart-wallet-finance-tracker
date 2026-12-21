@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Reports — PocketVault{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Financial Reports</h1>
+        <p class="page-sub">Category share, wallet flow ({{ report.month_name }} {{ selected_year }}), and annual cash-flow trend.</p>
+    </div>
+    <div class="head-actions">
+        <form method="get" action="{{ url_for('reports.index') }}" style="display: flex; align-items: center; gap: 0.45rem;">
+            <select name="month" aria-label="Month" style="width: auto;">
+                {% for m_num, m_name in months %}
+                <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" name="year" value="{{ selected_year }}" min="2000" max="2100" aria-label="Year" style="width: 90px;">
+            <button type="submit" class="btn btn-outline">Apply</button>
+        </form>
+    </div>
+</div>
+
+<div class="split-2" style="margin-bottom: 1.25rem;">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><i data-lucide="arrow-up-right"></i> Expense Breakdown</h2>
+            <span class="badge badge-expense tabular-nums">{{ report.expense_total | money }} {{ currency_code }}</span>
+        </div>
+        {% if report.expense_items %}
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>Category</th><th class="text-right">Entries</th><th class="text-right">Total</th><th class="text-right">Share</th></tr></thead>
+                <tbody>
+                    {% for item in report.expense_items %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.category_name }}</strong>
+                            <div class="progress-bar" style="height: 5px; margin-top: 0.3rem;"><div class="progress-value warn" style="width: {{ item.share_percent }}%;"></div></div>
+                        </td>
+                        <td class="text-right tabular-nums">{{ item.entry_count }}</td>
+                        <td class="text-right tabular-nums">{{ item.total_amount | money }} {{ currency_code }}</td>
+                        <td class="text-right tabular-nums">{{ item.share_percent }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-box"><p>No expense entries in {{ report.month_name }} {{ selected_year }}.</p></div>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><i data-lucide="arrow-down-left"></i> Income Breakdown</h2>
+            <span class="badge badge-income tabular-nums">{{ report.income_total | money }} {{ currency_code }}</span>
+        </div>
+        {% if report.income_items %}
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>Category</th><th class="text-right">Entries</th><th class="text-right">Total</th><th class="text-right">Share</th></tr></thead>
+                <tbody>
+                    {% for item in report.income_items %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.category_name }}</strong>
+                            <div class="progress-bar" style="height: 5px; margin-top: 0.3rem;"><div class="progress-value" style="width: {{ item.share_percent }}%;"></div></div>
+                        </td>
+                        <td class="text-right tabular-nums">{{ item.entry_count }}</td>
+                        <td class="text-right tabular-nums">{{ item.total_amount | money }} {{ currency_code }}</td>
+                        <td class="text-right tabular-nums">{{ item.share_percent }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-box"><p>No income entries in {{ report.month_name }} {{ selected_year }}.</p></div>
+        {% endif %}
+    </section>
+</div>
+
+<div class="split-2">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><i data-lucide="credit-card"></i> Wallet Activity ({{ report.month_name }})</h2>
+        </div>
+        {% if report.wallet_summary %}
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>Wallet</th><th>Type</th><th class="text-right">Inflow</th><th class="text-right">Outflow</th></tr></thead>
+                <tbody>
+                    {% for w in report.wallet_summary %}
+                    <tr>
+                        <td><strong>{{ w.wallet_name }}</strong></td>
+                        <td>{{ w.wallet_type }}</td>
+                        <td class="text-right tabular-nums">{{ w.inflow | money }} {{ currency_code }}</td>
+                        <td class="text-right tabular-nums">{{ w.outflow | money }} {{ currency_code }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-box"><p>No wallets configured.</p></div>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><i data-lucide="bar-chart-3"></i> Annual Cash Flow ({{ selected_year }})</h2>
+        </div>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>Month</th><th class="text-right">Income</th><th class="text-right">Expenses</th><th class="text-right">Net Flow</th></tr></thead>
+                <tbody>
+                    {% for r in report.annual_trend %}
+                    <tr {% if r.month == selected_month %}style="background-color: var(--pv-rose-soft);"{% endif %}>
+                        <td><strong>{{ r.month_name }}</strong></td>
+                        <td class="text-right tabular-nums">{{ r.income | money }}</td>
+                        <td class="text-right tabular-nums">{{ r.expense | money }}</td>
+                        <td class="text-right tabular-nums" style="font-weight: 600; color: {% if r.net_flow < 0 %}var(--pv-danger){% else %}var(--pv-navy){% endif %};">
+                            {{ r.net_flow | money }} {{ currency_code }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

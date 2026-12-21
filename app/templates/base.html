@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PocketVault — Smart Wallet & Budget Tracker{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pocketvault.css') }}">
+</head>
+<body>
+{% if session.get('user_id') %}
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="{{ url_for('overview.index') }}" class="brand-link">
+            <span class="brand-icon"><i data-lucide="shield-check"></i></span>
+            <span class="brand-name">PocketVault</span>
+        </a>
+
+        <button type="button" id="navToggle" class="nav-toggle" aria-label="Toggle navigation">
+            <i data-lucide="menu"></i>
+        </button>
+
+        <nav id="topNav" class="topnav" aria-label="Primary Navigation">
+            <a href="{{ url_for('overview.index') }}" class="topnav-link {% if request.blueprint == 'overview' %}active{% endif %}">
+                <i data-lucide="compass"></i><span>Overview</span>
+            </a>
+            <a href="{{ url_for('wallets.index') }}" class="topnav-link {% if request.blueprint == 'wallets' %}active{% endif %}">
+                <i data-lucide="credit-card"></i><span>Wallets</span>
+            </a>
+            <a href="{{ url_for('ledger.index') }}" class="topnav-link {% if request.blueprint == 'ledger' %}active{% endif %}">
+                <i data-lucide="book-open"></i><span>Ledger</span>
+            </a>
+            <a href="{{ url_for('categories.index') }}" class="topnav-link {% if request.blueprint == 'categories' %}active{% endif %}">
+                <i data-lucide="layers"></i><span>Categories</span>
+            </a>
+            <a href="{{ url_for('caps.index') }}" class="topnav-link {% if request.blueprint == 'caps' %}active{% endif %}">
+                <i data-lucide="gauge"></i><span>Monthly Caps</span>
+            </a>
+            <a href="{{ url_for('reports.index') }}" class="topnav-link {% if request.blueprint == 'reports' %}active{% endif %}">
+                <i data-lucide="pie-chart"></i><span>Reports</span>
+            </a>
+        </nav>
+
+        <div id="topUser" class="topbar-user">
+            <span class="user-pill">
+                <i data-lucide="user"></i>
+                <span>{{ session.get('display_name') }}</span>
+            </span>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-signout">
+                    <i data-lucide="log-out"></i>
+                    <span>Sign Out</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<main class="workspace">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-list">
+            {% for cat, msg in messages %}
+            <div class="flash flash-{{ cat }}" role="alert">
+                <div class="flash-inner">
+                    <i data-lucide="{% if cat == 'success' %}check-circle-2{% elif cat == 'error' %}alert-circle{% else %}info{% endif %}"></i>
+                    <span>{{ msg }}</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline" data-close-flash aria-label="Dismiss">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<div id="deleteDialog" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteDialogTitle">
+    <div class="modal-dialog">
+        <h2 id="deleteDialogTitle" style="margin: 0 0 0.45rem; font-size: 1.05rem;">Confirm Action</h2>
+        <p id="deleteDialogMsg" style="margin: 0; font-size: 0.9rem; color: var(--pv-text-muted);">Confirm deletion?</p>
+        <div class="modal-actions">
+            <button type="button" id="deleteDialogCancel" class="btn btn-outline">Cancel</button>
+            <button type="button" id="deleteDialogConfirm" class="btn btn-primary">Delete</button>
+        </div>
+    </div>
+</div>
+{% else %}
+    {% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="{{ url_for('static', filename='js/pocketvault.js') }}"></script>
+</body>
+</html>

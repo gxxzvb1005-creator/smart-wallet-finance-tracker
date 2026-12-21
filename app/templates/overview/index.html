@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Overview — PocketVault{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Overview</h1>
+        <p class="page-sub">Wallet balances, cash flow, and monthly cap status for {{ overview.month_name }} {{ selected_year }}</p>
+    </div>
+    <div class="head-actions">
+        <form method="get" action="{{ url_for('overview.index') }}" style="display: flex; align-items: center; gap: 0.45rem;">
+            <select name="month" aria-label="Month" style="width: auto;">
+                {% for m_num, m_name in months %}
+                <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" name="year" value="{{ selected_year }}" min="2000" max="2100" aria-label="Year" style="width: 90px;">
+            <button type="submit" class="btn btn-outline">Apply</button>
+        </form>
+        <a href="{{ url_for('ledger.create') }}" class="btn btn-primary">
+            <i data-lucide="plus"></i>
+            <span>New Entry</span>
+        </a>
+    </div>
+</div>
+
+<section class="metrics-grid">
+    <div class="metric-card highlight">
+        <div class="metric-label">
+            <span>Combined Wallets</span>
+            <i data-lucide="credit-card"></i>
+        </div>
+        <div class="metric-value tabular-nums">{{ overview.combined_balance | money }} {{ currency_code }}</div>
+        <div class="metric-foot">{{ overview.wallets | length }} active wallet(s)</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-label">
+            <span>Monthly Income</span>
+            <i data-lucide="arrow-down-left"></i>
+        </div>
+        <div class="metric-value tabular-nums">{{ overview.total_income | money }} {{ currency_code }}</div>
+        <div class="metric-foot">{{ overview.month_name }} {{ selected_year }}</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-label">
+            <span>Monthly Expenses</span>
+            <i data-lucide="arrow-up-right"></i>
+        </div>
+        <div class="metric-value tabular-nums">{{ overview.total_expense | money }} {{ currency_code }}</div>
+        <div class="metric-foot">{{ overview.month_name }} {{ selected_year }}</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-label">
+            <span>Net Cash Flow</span>
+            <i data-lucide="activity"></i>
+        </div>
+        <div class="metric-value tabular-nums {% if overview.net_flow < 0 %}danger{% endif %}">
+            {{ overview.net_flow | money }} {{ currency_code }}
+        </div>
+        <div class="metric-foot">Income minus Expenses</div>
+    </div>
+</section>
+
+<div class="split-2" style="margin-bottom: 1.25rem;">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><i data-lucide="gauge"></i> Monthly Spending Cap ({{ overview.month_name }})</h2>
+            <a href="{{ url_for('caps.index', year=selected_year, month=selected_month) }}" class="btn btn-sm btn-outline">Configure</a>
+        </div>
+
+        {% if overview.cap_progress %}
+        {% set cap = overview.cap_progress %}
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+            <strong class="tabular-nums" style="font-size: 1.05rem;">
+                {{ cap.spent_amount | money }} / {{ cap.cap_amount | money }} {{ currency_code }}
+            </strong>
+            <span class="badge {% if cap.status == 'Over Cap' %}badge-danger{% elif cap.status == 'Approaching Cap' %}badge-warn{% else %}badge-ok{% endif %}">
+                {{ cap.status }} ({{ cap.utilization_percent }}%)
+            </span>
+        </div>
+        <div class="progress-bar">
+            {% set bar = 100 if cap.utilization_percent > 100 else cap.utilization_percent %}
+            <div class="progress-value {% if cap.status == 'Over Cap' %}danger{% elif cap.status == 'Approaching Cap' %}warn{% endif %}"
+                 style="width: {{ bar }}%;"></div>
+        </div>
+        <p class="field-hint tabular-nums" style="margin-top: 0.65rem;">
+            Remaining allowance: <strong>{{ cap.remaining_amount | money }} {{ currency_code }}</strong>
+        </p>
+        {% else %}
+        <div class="empty-box">
+            <i data-lucide="gauge"></i>
+            <p>No overall spending cap configured for {{ overview.month_name }} {{ selected_year }}.</p>
+            <a href="{{ url_for('caps.index', year=selected_year, month=selected_month) }}" class="btn btn-sm btn-primary">Set Monthly Cap</a>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><i data-lucide="credit-card"></i> Wallet Balances</h2>
+            <a href="{{ url_for('wallets.index') }}" class="btn btn-sm btn-outline">Manage</a>
+        </div>
+
+        {% if overview.wallets %}
+        <div class="wallet-grid">
+            {% for w in overview.wallets %}
+            <div class="wallet-tile">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong>{{ w.wallet_name }}</strong>
+                    <span class="badge badge-rose">{{ w.wallet_type }}</span>
+                </div>
+                <div class="tabular-nums" style="font-size: 1.15rem; font-weight: 700; margin-top: 0.45rem; color: var(--pv-navy);">
+                    {{ w.current_balance | money }} {{ currency_code }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-box">
+            <i data-lucide="credit-card"></i>
+            <p>Create your first wallet (Cash, Bank, or Card) to start tracking balances.</p>
+            <a href="{{ url_for('wallets.index') }}" class="btn btn-sm btn-primary">Add Wallet</a>
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2 class="panel-title"><i data-lucide="book-open"></i> Recent Ledger Entries</h2>
+        <a href="{{ url_for('ledger.index') }}" class="btn btn-sm btn-outline">View Full Ledger</a>
+    </div>
+
+    {% if overview.recent_entries %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Wallet</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in overview.recent_entries %}
+                <tr>
+                    <td class="tabular-nums">{{ e.entry_date }}</td>
+                    <td>{{ e.wallet_name }}</td>
+                    <td>
+                        <strong>{{ e.category_name }}</strong>
+                        {% if e.note %}
+                        <div style="font-size: 0.76rem; color: var(--pv-text-muted);">{{ e.note }}</div>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge {% if e.polarity == 'Income' %}badge-income{% else %}badge-expense{% endif %}">{{ e.polarity }}</span></td>
+                    <td class="text-right tabular-nums" style="font-weight: 600;">{{ e.amount | money }} {{ currency_code }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-box">
+        <i data-lucide="book-open"></i>
+        <p>No ledger entries recorded yet.</p>
+        <a href="{{ url_for('ledger.create') }}" class="btn btn-sm btn-primary">Record First Entry</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

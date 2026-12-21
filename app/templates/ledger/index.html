@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Ledger — PocketVault{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Financial Ledger</h1>
+        <p class="page-sub">Inspect, filter, update, and manage all recorded income and expense entries.</p>
+    </div>
+    <div class="head-actions">
+        <a href="{{ url_for('ledger.create') }}" class="btn btn-primary">
+            <i data-lucide="plus"></i><span>Record Entry</span>
+        </a>
+    </div>
+</div>
+
+<section class="panel" style="margin-bottom: 1.25rem;">
+    <form method="get" action="{{ url_for('ledger.index') }}" class="filter-grid">
+        <div>
+            <label for="fPol">Polarity</label>
+            <select id="fPol" name="polarity">
+                <option value="">All</option>
+                <option value="Income" {% if filters.polarity == 'Income' %}selected{% endif %}>Income</option>
+                <option value="Expense" {% if filters.polarity == 'Expense' %}selected{% endif %}>Expense</option>
+            </select>
+        </div>
+        <div>
+            <label for="fWal">Wallet</label>
+            <select id="fWal" name="wallet_id">
+                <option value="">All Wallets</option>
+                {% for w in wallets %}
+                <option value="{{ w.wallet_id }}" {% if filters.wallet_id == (w.wallet_id | string) %}selected{% endif %}>{{ w.wallet_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="fCat">Category</label>
+            <select id="fCat" name="category_id">
+                <option value="">All Categories</option>
+                {% for c in categories %}
+                <option value="{{ c.category_id }}" {% if filters.category_id == (c.category_id | string) %}selected{% endif %}>{{ c.category_name }} ({{ c.polarity }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="fStart">From</label>
+            <input id="fStart" type="date" name="start_date" value="{{ filters.start_date }}">
+        </div>
+        <div>
+            <label for="fEnd">To</label>
+            <input id="fEnd" type="date" name="end_date" value="{{ filters.end_date }}">
+        </div>
+        <div style="display: flex; gap: 0.45rem;">
+            <button type="submit" class="btn btn-indigo"><i data-lucide="filter"></i><span>Filter</span></button>
+            <a href="{{ url_for('ledger.index') }}" class="btn btn-outline">Reset</a>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    {% if entries %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Wallet</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th>Note</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in entries %}
+                <tr>
+                    <td class="tabular-nums">{{ e.entry_date }}</td>
+                    <td>{{ e.wallet_name }}</td>
+                    <td><strong>{{ e.category_name }}</strong></td>
+                    <td><span class="badge {% if e.polarity == 'Income' %}badge-income{% else %}badge-expense{% endif %}">{{ e.polarity }}</span></td>
+                    <td style="color: var(--pv-text-muted);">{{ e.note or '—' }}</td>
+                    <td class="text-right tabular-nums" style="font-weight: 600;">{{ e.amount | money }} {{ currency_code }}</td>
+                    <td class="cell-actions">
+                        <a href="{{ url_for('ledger.edit', entry_id=e.entry_id) }}" class="btn btn-sm btn-outline">
+                            <i data-lucide="pencil"></i><span>Edit</span>
+                        </a>
+                        <form method="post" action="{{ url_for('ledger.delete', entry_id=e.entry_id) }}" data-confirm="Delete this {{ e.polarity | lower }} entry of {{ e.amount | money }} {{ currency_code }}?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">
+                                <i data-lucide="trash-2"></i><span>Delete</span>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-box">
+        <i data-lucide="book-open"></i>
+        <p>No ledger entries match these filters.</p>
+        <a href="{{ url_for('ledger.create') }}" class="btn btn-sm btn-primary">Record Entry</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
