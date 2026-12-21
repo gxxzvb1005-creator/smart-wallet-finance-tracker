@@ -1,0 +1,5 @@
+Flask
+pyodbc
+python-dotenv
+Werkzeug
+pytest
