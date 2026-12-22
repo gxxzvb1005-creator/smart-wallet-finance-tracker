@@ -1,5 +1,6 @@
 Flask
-pyodbc
+gunicorn
 python-dotenv
 Werkzeug
+pyodbc
 pytest

@@ -1,9 +1,9 @@
-"""Simple SQL Server connection helper for PocketVault."""
+"""SQL Server database helper for PocketVault."""
 
 import os
 from pathlib import Path
-import pyodbc
 from dotenv import load_dotenv
+import pyodbc
 
 load_dotenv()
 
@@ -31,12 +31,13 @@ def build_conn_str(database: str | None = None) -> str:
     return ";".join(parts) + ";"
 
 
-def get_connection() -> pyodbc.Connection:
+def get_connection():
+    """Open a connection to SQL Server."""
     return pyodbc.connect(build_conn_str(), autocommit=False)
 
 
 def init_db() -> None:
-    """Create SmartWalletFinanceDB (if missing) and apply app/schema.sql."""
+    """Create database and tables if they do not exist."""
     db_name = os.getenv("DB_NAME", "SmartWalletFinanceDB").strip()
     with pyodbc.connect(build_conn_str("master"), autocommit=True) as master:
         cur = master.cursor()

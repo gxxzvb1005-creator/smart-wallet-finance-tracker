@@ -23,6 +23,40 @@
     {% endfor %}
 </section>
 
+<!-- Income & Expenses Card -->
+<section class="panel ie-panel">
+    <h2 class="panel-title"><i data-lucide="arrow-left-right"></i> Income &amp; Expenses</h2>
+    <div class="ie-grid">
+        <div class="ie-item ie-income">
+            <span class="ie-label"><i data-lucide="trending-up"></i> Total Income</span>
+            <strong class="ie-value tabular-nums">{{ "%.2f"|format(total_income) }} {{ currency }}</strong>
+        </div>
+        <div class="ie-item ie-expense">
+            <span class="ie-label"><i data-lucide="trending-down"></i> Total Expenses</span>
+            <strong class="ie-value tabular-nums">{{ "%.2f"|format(total_expense) }} {{ currency }}</strong>
+        </div>
+    </div>
+</section>
+
+<!-- Currency Exchange API Card -->
+<section class="panel fx-panel">
+    <div class="fx-head">
+        <h2 class="panel-title" style="margin: 0;"><i data-lucide="globe"></i> Total Balance in Foreign Currencies</h2>
+        <span class="badge {% if rates.live %}badge-income{% else %}badge-expense{% endif %}">
+            {% if rates.live %}Live Exchange API{% else %}Offline Rate{% endif %}
+        </span>
+    </div>
+    <div class="fx-grid">
+        {% for code in ['USD', 'EUR', 'SAR'] %}
+        <div class="fx-item">
+            <span class="fx-code">{{ code }}</span>
+            <strong class="tabular-nums">{{ "%.2f"|format(converted[code]) }} {{ code }}</strong>
+            <small>1 {{ currency }} = {{ rates[code] }} {{ code }}</small>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
 <div class="split-aside">
     <!-- Add Entry Form -->
     <section class="panel panel-tinted">

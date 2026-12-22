@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: pocketvault-wallet
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CURRENCY_CODE
+        value: EGP
+      - key: DB_DRIVER
+        value: "{ODBC Driver 18 for SQL Server}"
+      - key: DB_SERVER
+        sync: false
+      - key: DB_NAME
+        value: SmartWalletFinanceDB
+      - key: DB_TRUSTED_CONNECTION
+        value: "no"
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false

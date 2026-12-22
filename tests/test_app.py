@@ -1,4 +1,4 @@
-"""Simple end-to-end test for PocketVault against SQL Server."""
+"""Simple end-to-end test for PocketVault (runs against SQL Server)."""
 
 import uuid
 import pytest
@@ -35,6 +35,7 @@ def test_register_login_add_and_delete_entry():
         )
         assert login_res.status_code == 200
         assert b"Wallet Overview" in login_res.data
+        assert b"Total Balance in Foreign Currencies" in login_res.data
 
         client.post(
             "/add",
@@ -61,10 +62,13 @@ def test_register_login_add_and_delete_entry():
         assert b"7500.00 EGP" in ov.data
         assert b"8000.00 EGP" in ov.data
         assert b"-500.00 EGP" in ov.data
+        assert b"Total Income" in ov.data
+        assert b"Total Expenses" in ov.data
+        assert b"500.00 EGP" in ov.data
 
         with get_connection() as conn:
             cur = conn.cursor()
-            cur.execute("SELECT TOP 1 EntryId FROM dbo.Entries WHERE Title = ?", ("Groceries",))
+            cur.execute("SELECT EntryId FROM Entries WHERE Title = ? ORDER BY EntryId DESC", ("Groceries",))
             entry_id = cur.fetchone().EntryId
 
         del_res = client.post(f"/delete/{entry_id}", follow_redirects=True)
@@ -72,9 +76,9 @@ def test_register_login_add_and_delete_entry():
     finally:
         with get_connection() as conn:
             cur = conn.cursor()
-            cur.execute("SELECT UserId FROM dbo.Users WHERE Email = ?", (email,))
+            cur.execute("SELECT UserId FROM Users WHERE Email = ?", (email,))
             row = cur.fetchone()
             if row:
-                cur.execute("DELETE FROM dbo.Entries WHERE UserId = ?", (row.UserId,))
-                cur.execute("DELETE FROM dbo.Users WHERE UserId = ?", (row.UserId,))
+                cur.execute("DELETE FROM Entries WHERE UserId = ?", (row.UserId,))
+                cur.execute("DELETE FROM Users WHERE UserId = ?", (row.UserId,))
             conn.commit()

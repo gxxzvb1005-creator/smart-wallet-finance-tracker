@@ -2,7 +2,9 @@
 
 from datetime import date
 from decimal import Decimal, InvalidOperation
+import json
 import os
+import urllib.request
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -12,6 +14,37 @@ app = Flask(__name__, template_folder="templates", static_folder="static")
 app.secret_key = os.getenv("SECRET_KEY") or "dev-secret-change-in-env"
 CURRENCY = os.getenv("CURRENCY_CODE", "EGP")
 WALLETS = ["Cash", "Bank", "Card"]
+
+_db_ready = False
+
+
+def ensure_db() -> None:
+    global _db_ready
+    if not _db_ready:
+        init_db()
+        _db_ready = True
+
+
+def get_exchange_rates(base: str = "EGP") -> dict:
+    """Fetch live exchange rates from open.er-api.com with an offline fallback."""
+    url = f"https://open.er-api.com/v6/latest/{base}"
+    try:
+        with urllib.request.urlopen(url, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            rates = data.get("rates", {})
+            return {
+                "USD": round(float(rates.get("USD", 0.0200)), 4),
+                "EUR": round(float(rates.get("EUR", 0.0190)), 4),
+                "SAR": round(float(rates.get("SAR", 0.0750)), 4),
+                "live": True,
+            }
+    except Exception:
+        return {"USD": 0.0200, "EUR": 0.0190, "SAR": 0.0750, "live": False}
+
+
+@app.before_request
+def startup():
+    ensure_db()
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -34,13 +67,13 @@ def register():
 
         with get_connection() as conn:
             cur = conn.cursor()
-            cur.execute("SELECT 1 FROM dbo.Users WHERE Email = ?", (email,))
+            cur.execute("SELECT 1 AS Found FROM Users WHERE Email = ?", (email,))
             if cur.fetchone():
                 flash("Email already exists.", "error")
                 return render_template("auth/register.html", display_name=name, email=email)
 
             cur.execute(
-                "INSERT INTO dbo.Users (DisplayName, Email, PasswordHash) VALUES (?, ?, ?)",
+                "INSERT INTO Users (DisplayName, Email, PasswordHash) VALUES (?, ?, ?)",
                 (name, email, generate_password_hash(password)),
             )
             conn.commit()
@@ -63,7 +96,7 @@ def login():
         with get_connection() as conn:
             cur = conn.cursor()
             cur.execute(
-                "SELECT UserId, DisplayName, PasswordHash FROM dbo.Users WHERE Email = ?",
+                "SELECT UserId, DisplayName, PasswordHash FROM Users WHERE Email = ?",
                 (email,),
             )
             user = cur.fetchone()
@@ -99,7 +132,7 @@ def overview():
         cur = conn.cursor()
         sql = """
             SELECT EntryId, Title, WalletType, EntryType, Amount, EntryDate
-            FROM dbo.Entries
+            FROM Entries
             WHERE UserId = ?
         """
         params = [user_id]
@@ -115,7 +148,7 @@ def overview():
             SELECT
                 WalletType,
                 COALESCE(SUM(CASE WHEN EntryType = 'Income' THEN Amount ELSE -Amount END), 0) AS NetAmount
-            FROM dbo.Entries
+            FROM Entries
             WHERE UserId = ?
             GROUP BY WalletType
             """,
@@ -125,12 +158,37 @@ def overview():
         for row in cur.fetchall():
             wallet_totals[row.WalletType] = Decimal(str(row.NetAmount))
 
+        cur.execute(
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN EntryType = 'Income' THEN Amount ELSE 0 END), 0) AS TotalIncome,
+                COALESCE(SUM(CASE WHEN EntryType = 'Expense' THEN Amount ELSE 0 END), 0) AS TotalExpense
+            FROM Entries
+            WHERE UserId = ?
+            """,
+            (user_id,),
+        )
+        totals = cur.fetchone()
+        total_income = Decimal(str(totals.TotalIncome))
+        total_expense = Decimal(str(totals.TotalExpense))
+
     total_balance = sum(wallet_totals.values(), Decimal("0.00"))
+
+    rates = get_exchange_rates(CURRENCY)
+    converted = {
+        code: (total_balance * Decimal(str(rates[code]))).quantize(Decimal("0.01"))
+        for code in ("USD", "EUR", "SAR")
+    }
+
     return render_template(
         "overview/index.html",
         entries=entries,
         wallet_totals=wallet_totals,
+        total_income=total_income,
+        total_expense=total_expense,
         total_balance=total_balance,
+        rates=rates,
+        converted=converted,
         wallets=WALLETS,
         wallet_filter=wallet_filter,
         today=date.today().isoformat(),
@@ -162,10 +220,10 @@ def add_entry():
         cur = conn.cursor()
         cur.execute(
             """
-            INSERT INTO dbo.Entries (UserId, Title, WalletType, EntryType, Amount, EntryDate)
+            INSERT INTO Entries (UserId, Title, WalletType, EntryType, Amount, EntryDate)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (session["user_id"], title, wallet, entry_type, amount, entry_date),
+            (session["user_id"], title, wallet, entry_type, float(amount), entry_date),
         )
         conn.commit()
 
@@ -181,7 +239,7 @@ def delete_entry(entry_id: int):
     with get_connection() as conn:
         cur = conn.cursor()
         cur.execute(
-            "DELETE FROM dbo.Entries WHERE EntryId = ? AND UserId = ?",
+            "DELETE FROM Entries WHERE EntryId = ? AND UserId = ?",
             (entry_id, session["user_id"]),
         )
         conn.commit()
@@ -191,5 +249,5 @@ def delete_entry(entry_id: int):
 
 
 if __name__ == "__main__":
-    init_db()
+    ensure_db()
     app.run(host="127.0.0.1", port=5000, debug=True)

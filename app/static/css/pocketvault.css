@@ -71,6 +71,27 @@ a { color: var(--pv-indigo); text-decoration: none; }
 .metric-label svg { width: 17px; height: 17px; color: var(--pv-rose); }
 .metric-value { margin-top: 0.45rem; font-size: 1.4rem; font-weight: 700; }
 
+/* Income & Expenses Card */
+.ie-panel { margin-bottom: 1.5rem; }
+.ie-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; }
+.ie-item { background: var(--pv-surface-alt); border: 1px solid var(--pv-border); border-left: 4px solid var(--pv-indigo); border-radius: 8px; padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.ie-item.ie-expense { border-left-color: var(--pv-danger); }
+.ie-label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--pv-muted); }
+.ie-label svg { width: 16px; height: 16px; }
+.ie-item.ie-income .ie-label svg { color: var(--pv-indigo); }
+.ie-item.ie-expense .ie-label svg { color: var(--pv-danger); }
+.ie-value { font-size: 1.3rem; font-weight: 700; color: var(--pv-navy); }
+.ie-item.ie-expense .ie-value { color: var(--pv-danger); }
+
+/* Currency Exchange Panel */
+.fx-panel { margin-bottom: 1.5rem; }
+.fx-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+.fx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; }
+.fx-item { background: var(--pv-surface-alt); border: 1px solid var(--pv-border); border-radius: 8px; padding: 0.75rem 0.9rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.fx-code { font-size: 0.75rem; font-weight: 700; color: var(--pv-muted); }
+.fx-item strong { font-size: 1.1rem; color: var(--pv-navy); }
+.fx-item small { font-size: 0.75rem; color: var(--pv-muted); }
+
 .split-aside { display: grid; grid-template-columns: 330px 1fr; gap: 1.25rem; align-items: start; }
 .panel { background: var(--pv-surface); border: 1px solid var(--pv-border); border-radius: 10px; padding: 1.25rem; }
 .panel-tinted { background: var(--pv-surface-alt); border-color: var(--pv-rose); }
@@ -126,6 +147,6 @@ td { padding: 0.7rem 0.6rem; border-bottom: 1px solid var(--pv-border); }
     .split-aside { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-    .metrics-grid { grid-template-columns: 1fr; }
+    .metrics-grid, .fx-grid, .ie-grid { grid-template-columns: 1fr; }
     .topbar-inner { flex-direction: column; gap: 0.7rem; }
 }
