@@ -6,53 +6,42 @@
     <div class="auth-box">
         <div class="auth-logo">
             <span class="brand-icon"><i data-lucide="shield-check"></i></span>
-            <strong style="font-size: 1.1rem; color: var(--pv-navy);">PocketVault</strong>
+            <strong style="font-size: 1.1rem;">PocketVault</strong>
         </div>
         <h1>Create Account</h1>
-        <p class="auth-desc">Set up your private Smart Wallet &amp; Personal Budget workspace.</p>
+        <p class="auth-desc">Set up your Smart Wallet &amp; Budget workspace.</p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
             <div class="flash-list">
                 {% for cat, msg in messages %}
-                <div class="flash flash-{{ cat }}" role="alert">
-                    <div class="flash-inner">
-                        <i data-lucide="{% if cat == 'success' %}check-circle-2{% elif cat == 'error' %}alert-circle{% else %}info{% endif %}"></i>
-                        <span>{{ msg }}</span>
-                    </div>
-                </div>
+                <div class="flash flash-{{ cat }}">{{ msg }}</div>
                 {% endfor %}
             </div>
             {% endif %}
         {% endwith %}
 
-        <form method="post" action="{{ url_for('auth.register') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <form method="post" action="{{ url_for('register') }}">
             <div class="field">
                 <label for="display_name">Display Name</label>
-                <input id="display_name" name="display_name" type="text" value="{{ form_data.display_name }}" required minlength="2" maxlength="100" placeholder="Your full name">
+                <input id="display_name" name="display_name" type="text" value="{{ display_name }}" required minlength="2" placeholder="Your name">
             </div>
             <div class="field">
-                <label for="email">Email Address</label>
-                <input id="email" name="email" type="email" value="{{ form_data.email }}" required autocomplete="email" placeholder="you@example.com">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" value="{{ email }}" required placeholder="you@example.com">
             </div>
             <div class="field">
                 <label for="password">Password</label>
-                <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+                <input id="password" name="password" type="password" required minlength="6" placeholder="At least 6 characters">
             </div>
             <div class="field">
                 <label for="confirm_password">Confirm Password</label>
-                <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password" placeholder="Repeat password">
+                <input id="confirm_password" name="confirm_password" type="password" required minlength="6" placeholder="Repeat password">
             </div>
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.3rem;">
-                <i data-lucide="user-plus"></i>
-                <span>Create Account</span>
-            </button>
+            <button type="submit" class="btn btn-primary btn-full">Create Account</button>
         </form>
 
-        <p style="margin: 1.2rem 0 0; font-size: 0.86rem; text-align: center; color: var(--pv-text-muted);">
-            Already registered? <a href="{{ url_for('auth.login') }}" style="font-weight: 600;">Sign in</a>
-        </p>
+        <p class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
     </div>
 </div>
 {% endblock %}

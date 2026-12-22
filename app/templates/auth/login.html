@@ -6,45 +6,34 @@
     <div class="auth-box">
         <div class="auth-logo">
             <span class="brand-icon"><i data-lucide="shield-check"></i></span>
-            <strong style="font-size: 1.1rem; color: var(--pv-navy);">PocketVault</strong>
+            <strong style="font-size: 1.1rem;">PocketVault</strong>
         </div>
         <h1>Welcome Back</h1>
-        <p class="auth-desc">Sign in to inspect your wallets, ledger entries, and monthly spending caps.</p>
+        <p class="auth-desc">Sign in to manage your Cash, Bank, and Card balances.</p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
             <div class="flash-list">
                 {% for cat, msg in messages %}
-                <div class="flash flash-{{ cat }}" role="alert">
-                    <div class="flash-inner">
-                        <i data-lucide="{% if cat == 'success' %}check-circle-2{% elif cat == 'error' %}alert-circle{% else %}info{% endif %}"></i>
-                        <span>{{ msg }}</span>
-                    </div>
-                </div>
+                <div class="flash flash-{{ cat }}">{{ msg }}</div>
                 {% endfor %}
             </div>
             {% endif %}
         {% endwith %}
 
-        <form method="post" action="{{ url_for('auth.login') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <form method="post" action="{{ url_for('login') }}">
             <div class="field">
-                <label for="email">Email Address</label>
-                <input id="email" name="email" type="email" value="{{ email_value }}" required autocomplete="email" placeholder="you@example.com">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" value="{{ email }}" required placeholder="you@example.com">
             </div>
             <div class="field">
                 <label for="password">Password</label>
-                <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Your password">
+                <input id="password" name="password" type="password" required placeholder="Your password">
             </div>
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.3rem;">
-                <i data-lucide="log-in"></i>
-                <span>Sign In</span>
-            </button>
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
         </form>
 
-        <p style="margin: 1.2rem 0 0; font-size: 0.86rem; text-align: center; color: var(--pv-text-muted);">
-            Need an account? <a href="{{ url_for('auth.register') }}" style="font-weight: 600;">Register now</a>
-        </p>
+        <p class="auth-switch">Need an account? <a href="{{ url_for('register') }}">Register now</a></p>
     </div>
 </div>
 {% endblock %}
